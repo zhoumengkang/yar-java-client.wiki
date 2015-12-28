@@ -67,3 +67,69 @@ YarClient yarClient  = new YarClient("http://mengkang.net/demo/yar-server/Reward
 RewardScoreService rewardScoreService = (RewardScoreService) yarClient.useService(RewardScoreService.class);
 rewardScoreService.post(1, 20);
 ```
+
+异步并发调用
+---
+
+并发调用的 api 均按照 php c 扩展版本的 yar 协议为准 原版 api http://php.net/manual/zh/class.yar-concurrent-client.php
+
+`YarConcurrentClient.call`方法注册，
+
+`YarConcurrentClient.loop`并行调用，
+
+`YarConcurrentClient.reset`清空任务。
+
+回调函数需要继承实现`YarConcurrentCallback`里面定义了两个方法：`async`是针对并行调用发出之后立即执行的任务，而`success`则是每个请求之后返回的结果。
+
+而对 php 多参数的，我使用了一个`YarConcurrentTask`来取代，通过下面的实例即可知道如何使用
+
+```java
+public class YarConcurrentClientTest extends TestCase {
+
+    /**
+     * rpc api 地址
+     */
+    static String uri = "http://mengkang.net/demo/yar-server/RewardScoreService.php";
+
+    public class callback extends YarConcurrentCallback {
+
+        public void async() {
+            System.out.println("现在, 所有的请求都发出去了, 还没有任何请求返回");
+        }
+
+        public Object success() {
+            return retValue;
+        }
+
+    }
+
+    public class errorCallback extends YarConcurrentErrorCallback {
+        @Override
+        void error() {
+            System.out.println("出错了");
+        }
+    }
+
+    public void testLoop() throws Exception {
+
+        String packagerName = YarConfig.getString("yar.packager");
+        YarClientOptions yarClientOptions = new YarClientOptions();
+        yarClientOptions.setConnect_timeout(2000);
+
+        // 第一种调用方式
+        YarConcurrentClient.call(new YarConcurrentTask(uri, "support", new Object[]{1, 2}, packagerName, new callback()));
+        
+        // 第二种调用方式 增加一些额外配置选项
+        YarConcurrentClient.call(new YarConcurrentTask(uri, "support", new Object[]{1, 2}, packagerName, new callback(),yarClientOptions));
+
+        // 第三种调用方式 有正确的回调和错误的回调
+        YarConcurrentClient.call(new YarConcurrentTask(uri,"post",new Object[]{1,2},packagerName,new callback(),new errorCallback()));
+        
+        // 第四种调用方式 在第三种的基础上增加额外的配置选项
+        YarConcurrentClient.call(new YarConcurrentTask(uri,"post",new Object[]{1,2},packagerName,new callback(),new errorCallback(),yarClientOptions));
+
+        YarConcurrentClient.loop(new callback());
+        YarConcurrentClient.reset();
+    }
+}
+```
