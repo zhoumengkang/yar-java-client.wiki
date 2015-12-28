@@ -77,7 +77,7 @@ public static Map<String,Object> requestFormat(YarRequest yarRequest){
 }
 ```
 
-然后转成`byte`作为实体内容发送的服务端
+然后转成`byte`作为实体内容发送的服务端(如上图所示)
 
 ```java
 public byte[] pack(YarRequest yarRequest) {
@@ -85,5 +85,36 @@ public byte[] pack(YarRequest yarRequest) {
     JSONObject jsonObject = new JSONObject(request);
     String string = jsonObject.toString();
     return string.getBytes();
+}
+```
+
+YarResponse java bean
+---
+
+```java
+public class YarResponse {
+    private String packagerName;
+    private long id;
+    private int status;
+    private String out;
+    private String err;
+    private Object retVal;
+
+    // get and set ...
+}
+```
+
+解析返回的实体内容
+
+```java
+public static YarResponse responseFormat(String data) {
+    JSONObject jsonObject = new JSONObject(data);
+    YarResponse yarResponse = new YarResponse();
+    yarResponse.setId(jsonObject.getLong("i"));
+    yarResponse.setStatus(jsonObject.getInt("s"));
+    yarResponse.setOut(jsonObject.getString("o"));
+    yarResponse.setRetVal(jsonObject.get("r"));
+
+    return yarResponse;
 }
 ```
