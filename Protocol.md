@@ -118,3 +118,5 @@ public static YarResponse responseFormat(String data) {
     return yarResponse;
 }
 ```
+
+如此就完成了数据发送与返回。
