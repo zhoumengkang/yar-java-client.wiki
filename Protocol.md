@@ -48,3 +48,42 @@ public class YarHeader {
     // get and set ...
 }
 ```
+
+YarRequest java bean
+---
+
+```java
+public class YarRequest {
+
+    private String packagerName;
+    private long id;
+    private String method;
+    private Object[] parameters;
+
+    // get and set ...
+}
+```
+
+传输时，会将`YarRequest`对象放入一个`Map`里，其`key`值比本身属性明更短，而这个`Map`里的`key`也属于`Yar`多语言交互的协议的一部分。
+
+```java
+public static Map<String,Object> requestFormat(YarRequest yarRequest){
+    Map<String, Object> request = new HashMap<String, Object>();
+    request.put("i", yarRequest.getId());
+    request.put("m", yarRequest.getMethod());
+    request.put("p", yarRequest.getParameters());
+
+    return request;
+}
+```
+
+然后转成`byte`作为实体内容发送的服务端
+
+```java
+public byte[] pack(YarRequest yarRequest) {
+    Map<String,Object> request = requestFormat(yarRequest);
+    JSONObject jsonObject = new JSONObject(request);
+    String string = jsonObject.toString();
+    return string.getBytes();
+}
+```
